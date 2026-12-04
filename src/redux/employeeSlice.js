@@ -20,12 +20,22 @@ export const addEmployee = createAsyncThunk(
   "employee/addEmployee",
   async (employee, { rejectWithValue }) => {
     try {
-      const response = await api.post("/employees", employee);
+      const response = await api.post(
+        "/employees",
+        employee
+      );
 
       return response.data;
     } catch (error) {
       console.error("Add employee error:", error);
-      return rejectWithValue("Failed to add employee.");
+
+      const message =
+      error.response?.status === 409
+      ? "This email address already exists. Please use another email."
+      : error.response?.data?.message ||
+        "Failed to add employee.";
+
+      return rejectWithValue(message);
     }
   }
 );

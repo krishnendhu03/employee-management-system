@@ -42,54 +42,60 @@ export default function AddEmployee() {
   }
 
   async function handleSubmit(e) {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (submitting) {
-      return;
-    }
+  if (submitting) return;
 
-    // Validate required fields
-    const hasEmptyField =
-      !employee.name.trim() ||
-      !employee.email.trim() ||
-      !employee.department.trim() ||
-      !employee.designation.trim() ||
-      !employee.salary;
+  // Validate required fields
+  const hasEmptyField =
+    !employee.name.trim() ||
+    !employee.email.trim() ||
+    !employee.department.trim() ||
+    !employee.designation.trim() ||
+    employee.salary === "";
 
-    if (hasEmptyField) {
-      toast.warning(
-        "Please fill all fields."
-      );
-
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-
-      const result = await dispatch(
-        addEmployee(employee)
-      );
-
-      if (
-        addEmployee.fulfilled.match(
-          result
-        )
-      ) {
-        toast.success(
-          "Employee Added Successfully!"
-        );
-
-        navigate("/employees");
-      } else {
-        toast.error(
-          "Failed to add employee."
-        );
-      }
-    } finally {
-      setSubmitting(false);
-    }
+  if (hasEmptyField) {
+    toast.warning("Please fill all fields.");
+    return;
   }
+
+  // Validate salary
+  const salary = Number(employee.salary);
+
+  if (!Number.isFinite(salary) || salary < 0) {
+    toast.warning("Salary cannot be negative.");
+    return;
+  }
+
+  // Normalize email
+  const employeeData = {
+    ...employee,
+    name: employee.name.trim(),
+    email: employee.email.trim().toLowerCase(),
+    department: employee.department.trim(),
+    designation: employee.designation.trim(),
+    salary,
+  };
+
+  try {
+    setSubmitting(true);
+
+    const result = await dispatch(
+      addEmployee(employeeData)
+    );
+
+    if (addEmployee.fulfilled.match(result)) {
+      toast.success("Employee Added Successfully!");
+      navigate("/employees");
+    } else {
+      toast.error(
+        result.payload || "Failed to add employee."
+      );
+    }
+  } finally {
+    setSubmitting(false);
+  }
+}
 
   return (
     <>
@@ -156,6 +162,9 @@ export default function AddEmployee() {
               id="salary"
               type="number"
               name="salary"
+              min="0"
+              step="any"
+              required
               value={employee.salary}
               onChange={handleChange}
             />

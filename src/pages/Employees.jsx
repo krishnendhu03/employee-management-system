@@ -39,6 +39,8 @@ export default function Employees() {
     key: null,
     direction: "asc",
   });
+const [employeeToDelete, setEmployeeToDelete] = useState(null);
+const [deleting, setDeleting] = useState(false);
 
   const employeesPerPage = 5;
 
@@ -60,31 +62,34 @@ export default function Employees() {
   }, [search, filter, sortConfig]);
 
   // Delete employee
-  async function handleDeleteEmployee(id) {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this employee?"
-    );
+  // Open delete confirmation modal
+function handleDeleteEmployee(id) {
+  setEmployeeToDelete(id);
+}
 
-    if (!confirmDelete) {
-      return;
-    }
+// Confirm employee deletion
+async function confirmDeleteEmployee() {
+  if (!employeeToDelete) return;
 
+  setDeleting(true);
+
+  try {
     const result = await dispatch(
-      deleteEmployee(id)
+      deleteEmployee(employeeToDelete)
     );
 
-    if (
-      deleteEmployee.fulfilled.match(result)
-    ) {
-      toast.success(
-        "Employee Deleted Successfully!"
-      );
+    if (deleteEmployee.fulfilled.match(result)) {
+      toast.success("Employee deleted successfully!");
+      setEmployeeToDelete(null);
     } else {
-      toast.error(
-        "Failed to delete employee."
-      );
+      toast.error("Failed to delete employee.");
     }
+  } catch (error) {
+    toast.error("Something went wrong.");
+  } finally {
+    setDeleting(false);
   }
+}
 
   // Handle column sorting
   function handleSort(key) {
@@ -211,7 +216,7 @@ export default function Employees() {
   }
 
   // Loading state
-  if (loading) {
+  if (loading && employees.length === 0) {
     return (
       <>
         <Navbar />
@@ -225,6 +230,50 @@ export default function Employees() {
       <Navbar />
 
       <main className="container">
+      {/* Delete Confirmation Modal */}
+{employeeToDelete !== null && (
+  <div className="delete-modal-overlay">
+    <div
+      className="delete-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-modal-title"
+    >
+      <div className="delete-modal-icon">
+        <span>!</span>
+      </div>
+
+      <h2 id="delete-modal-title">
+        Delete Employee?
+      </h2>
+
+      <p>
+        Are you sure you want to delete this employee?
+        This action cannot be undone.
+      </p>
+
+      <div className="delete-modal-actions">
+        <button
+          type="button"
+          className="cancel-delete-btn"
+          onClick={() => setEmployeeToDelete(null)}
+          disabled={deleting}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          className="confirm-delete-btn"
+          onClick={confirmDeleteEmployee}
+          disabled={deleting}
+        >
+          {deleting ? "Deleting..." : "Yes, Delete"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
 
         {/* Page header */}
         <div className="employee-header">
@@ -248,155 +297,59 @@ export default function Employees() {
           setFilter={setFilter}
         />
 
-        {/* Employee table */}
+        
         
 {/* Employee table */}
 <div className="employee-table-wrapper">
   <table className="employee-table">
-    <colgroup>
-      <col style={{ width: "12%" }} />
-      <col style={{ width: "17%" }} />
-      <col style={{ width: "12%" }} />
-      <col style={{ width: "19%" }} />
-      <col style={{ width: "12%" }} />
-      <col style={{ width: "10%" }} />
-      <col style={{ width: "18%" }} />
-    </colgroup>
-
     <thead>
-      {/* Keep your existing table header rows here */}
+      <tr>
+        {[
+          ["name", "Name"],
+          ["email", "Email"],
+          ["department", "Department"],
+          ["designation", "Designation"],
+          ["salary", "Salary"],
+          ["status", "Status"],
+        ].map(([key, label]) => (
+          <th key={key}>
+            <button
+              type="button"
+              className="sort-button"
+              onClick={() => handleSort(key)}
+            >
+              {label}
+              {sortConfig.key === key &&
+                (sortConfig.direction === "asc" ? " ↑" : " ↓")}
+            </button>
+          </th>
+        ))}
+
+        <th>Actions</th>
+      </tr>
     </thead>
 
     <tbody>
-      {/* Keep your existing employee rows and empty state here */}
+      {currentEmployees.length > 0 ? (
+        currentEmployees.map((employee) => (
+          <EmployeeCard
+            key={employee.id}
+            employee={employee}
+            onView={(id) => navigate(`/view/${id}`)}
+            onEdit={(id) => navigate(`/edit/${id}`)}
+            onDelete={handleDeleteEmployee}
+          />
+        ))
+      ) : (
+        <tr>
+          <td colSpan="7" className="empty-state">
+            No employees found.
+          </td>
+        </tr>
+      )}
     </tbody>
   </table>
 </div>
-
-          <thead>
-            <tr>
-
-              <th>
-                <button
-                  type="button"
-                  className="sort-button"
-                  onClick={() =>
-                    handleSort("name")
-                  }
-                >
-                  Name
-                </button>
-              </th>
-
-              <th>
-                <button
-                  type="button"
-                  className="sort-button"
-                  onClick={() =>
-                    handleSort("email")
-                  }
-                >
-                  Email
-                </button>
-              </th>
-
-              <th>
-                <button
-                  type="button"
-                  className="sort-button"
-                  onClick={() =>
-                    handleSort(
-                      "department"
-                    )
-                  }
-                >
-                  Department
-                </button>
-              </th>
-
-              <th>
-                <button
-                  type="button"
-                  className="sort-button"
-                  onClick={() =>
-                    handleSort(
-                      "designation"
-                    )
-                  }
-                >
-                  Designation
-                </button>
-              </th>
-
-              <th>
-                <button
-                  type="button"
-                  className="sort-button"
-                  onClick={() =>
-                    handleSort("salary")
-                  }
-                >
-                  Salary
-                </button>
-              </th>
-
-              <th>
-                <button
-                  type="button"
-                  className="sort-button"
-                  onClick={() =>
-                    handleSort("status")
-                  }
-                >
-                  Status
-                </button>
-              </th>
-
-              <th>Action</th>
-
-            </tr>
-          </thead>
-
-          <tbody>
-            {currentEmployees.length > 0 ? (
-              currentEmployees.map(
-                (employee) => (
-                  <EmployeeCard
-                    key={employee.id}
-                    employee={employee}
-
-                    onView={(id) =>
-                      navigate(
-                        `/view/${id}`
-                      )
-                    }
-
-                    onEdit={(id) =>
-                      navigate(
-                        `/edit/${id}`
-                      )
-                    }
-
-                    onDelete={
-                      handleDeleteEmployee
-                    }
-                  />
-                )
-              )
-            ) : (
-              <tr>
-                <td
-                  colSpan="7"
-                  style={{
-                    textAlign: "center",
-                    padding: "20px",
-                  }}
-                >
-                  No employees found.
-                </td>
-              </tr>
-            )}
-          </tbody>
         
 
         {/* Pagination */}
